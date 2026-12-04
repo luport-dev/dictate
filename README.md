@@ -2,7 +2,7 @@
 
 Voice dictation to keyboard on Linux and Windows — fully offline (Parakeet, German, CPU).
 
-Current version: **0.2.3** — the main window is gone; the tray icon (left or right click)
+Current version: **0.2.4** — the main window is gone; the tray icon (left or right click)
 opens a menu with **Settings**, **Restart** and **Quit**. The version is shown in the
 Settings dialog and the tray tooltip; `python3 src/version.py` prints it from the shell.
 

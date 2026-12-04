@@ -105,6 +105,22 @@ def test_log_records_only_warnings_and_errors(tmp_path, monkeypatch, clean_logge
     assert "transcribed" not in content
 
 
+def test_log_does_not_contain_the_home_directory(tmp_path, monkeypatch, clean_logger):
+    home = tmp_path / "Users" / "maxmustermann"
+    monkeypatch.setattr(core.Path, "home", classmethod(lambda cls: home))
+    monkeypatch.setattr(core, "LOG_PATH", tmp_path / "dictate.log")
+    core.setup_logging()
+    try:
+        raise OSError(f"cannot open {home}\\AppData\\x and {str(home).replace(chr(92), '/')}/y")
+    except OSError:
+        core.log.exception("failed in %s", str(home).upper())
+    for h in core.log.handlers:
+        h.flush()
+    content = (tmp_path / "dictate.log").read_text(encoding="utf-8")
+    assert "maxmustermann" not in content.lower()
+    assert "~" in content
+
+
 def test_log_is_size_limited(tmp_path, monkeypatch, clean_logger):
     monkeypatch.setattr(core, "LOG_PATH", tmp_path / "dictate.log")
     core.setup_logging()

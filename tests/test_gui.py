@@ -419,7 +419,8 @@ def test_microphone_error_on_start_is_reported(monkeypatch):
 # --- single instance --------------------------------------------------------------------------
 
 def test_second_instance_is_refused(qapp, monkeypatch, tmp_path):
-    monkeypatch.setattr(core, "CONFIG_DIR", tmp_path)
+    monkeypatch.setattr(core, "CONFIG_DIR", tmp_path / "config")
+    monkeypatch.setattr(core, "STATE_DIR", tmp_path / "state")
     monkeypatch.setattr(core, "notify", lambda *a, **k: None)
     monkeypatch.setattr(gui, "_LOCK", None)
     assert gui.acquire_single_instance_lock() is True

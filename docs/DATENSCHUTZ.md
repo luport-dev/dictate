@@ -1,6 +1,6 @@
 # Datenschutz und DSGVO – Dokumentation zu Dictate
 
-Stand: Version 0.2.3
+Stand: Version 0.2.4
 
 Dieses Dokument beschreibt, welche Daten Dictate verarbeitet, wo sie liegen und welche Netzwerkzugriffe es gibt. Es soll Datenschutzbeauftragten, IT und Betriebsrat eine Bewertung ermöglichen.
 
@@ -33,10 +33,11 @@ Dieses Dokument beschreibt, welche Daten Dictate verarbeitet, wo sie liegen und 
 | `config.json` (Windows: `%APPDATA%\dictate\`, Linux: `~/.config/dictate/`) | Modus, Hotkey, Mindest-Haltedauer, CPU-Threads, Name des Mikrofons, Einfüge-Kürzel. Unter Linux mit Rechten 600. | Gering. Der Mikrofonname kann ein Gerät identifizieren, enthält aber keine Diktatdaten. |
 | Modell (`models/parakeet-primeline-onnx/`, im lokalen Datenverzeichnis, ca. 640 MB) | Gewichte des Spracherkennungsmodells | Keiner |
 | `dictate.log` (Windows: `%LOCALAPPDATA%\dictate\`, Linux: `~/.local/state/dictate/`) | **Nur Warnungen und Fehler** (z. B. Mikrofon nicht verfügbar, Tippen fehlgeschlagen). Maximal ca. 1 MB je Datei, 3 Dateien. | Gering. Fehlerzeilen tragen einen Zeitstempel. **Kein** Eintrag für erfolgreiche Diktate, **kein** Text, keine Audiodaten. Es lässt sich daraus nicht ablesen, wann oder wie oft diktiert wurde. |
-| `instance.lock` | Sperrdatei gegen Doppelstart | Keiner |
+| `instance.lock` (im lokalen Datenverzeichnis neben `dictate.log`) | Sperrdatei gegen Doppelstart. Enthält Prozess-ID, Prozessname und **Rechnernamen**. | Gering. Der Rechnername ist ein Geräte-, kein Diktatbezug. Die Datei liegt bewusst nicht im Roaming-Ordner. |
 
-Seit Version 0.2.3 schreibt Dictate keine Informationszeilen mehr ins Log. Sie wurden entfernt, weil sie ein Nutzungsprotokoll (Zeitpunkt, Dauer, Pegel, Zeichenzahl je Aufnahme) bildeten.
+Fehlerzeilen können einen Stack-Trace mit Dateipfaden enthalten. Das Home-Verzeichnis (und damit der Benutzername) wird vor dem Schreiben durch `~` ersetzt (z. B. `~\AppData\…`). Diktierter Text und Audio stehen nie darin.
 
+Seit Version 0.2.3 schreibt Dictate keine Informationszeilen mehr ins Log. Sie wurden entfernt, weil sie ein Nutzungsprotokoll (Zeitpunkt, Dauer, Pegel, Zeichenzahl je Aufnahme, Mikrofonname) bildeten.
 ### 2.3 Zwischenablage
 
 - **Windows und Linux/X11:** Der Text wird direkt per Tastatureingabe-Schnittstelle getippt. Die Zwischenablage wird **nicht** benutzt.
@@ -128,3 +129,4 @@ Diese Punkte kann kein Code erledigen:
 |---|---|
 | 0.2.2 | Speicherung fehlgeschlagener Aufnahmen als WAV entfernt. `huggingface_hub`-Telemetrie abgeschaltet. |
 | 0.2.3 | Log auf Warnungen und Fehler beschränkt. Informationszeilen (Nutzungsprotokoll) entfernt. |
+| 0.2.4 | Home-Verzeichnis (Benutzername) wird im Log durch `~` ersetzt. `instance.lock` (enthält Rechnernamen) liegt im lokalen Datenverzeichnis statt im Roaming-Ordner. |

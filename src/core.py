@@ -3,6 +3,7 @@ import json
 import logging
 import logging.handlers
 import os
+import re
 import subprocess
 import threading
 from pathlib import Path
@@ -35,6 +36,19 @@ LOG_PATH = STATE_DIR / "dictate.log"
 log = logging.getLogger("dictate")
 
 
+class _HomeScrubFormatter(logging.Formatter):
+    """Replaces the home directory (and with it the user name) in messages and
+    tracebacks by "~", so file paths in the log do not identify the person."""
+
+    def format(self, record):
+        text = super().format(record)
+        home = str(Path.home())
+        for variant in {home, home.replace("\\", "/")}:
+            if variant:
+                text = re.sub(re.escape(variant), "~", text, flags=re.IGNORECASE)
+        return text
+
+
 def setup_logging():
     """Log warnings and errors only (microphone, typing, restart failures), so
     the file never records when or how often someone dictated. Never logs
@@ -42,7 +56,7 @@ def setup_logging():
     LOG_PATH.parent.mkdir(parents=True, exist_ok=True)
     h = logging.handlers.RotatingFileHandler(LOG_PATH, maxBytes=1_000_000, backupCount=2,
                                              encoding="utf-8")
-    h.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(message)s"))
+    h.setFormatter(_HomeScrubFormatter("%(asctime)s %(levelname)s %(message)s"))
     log.addHandler(h)
     log.setLevel(logging.WARNING)
 

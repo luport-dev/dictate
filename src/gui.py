@@ -613,8 +613,10 @@ def acquire_single_instance_lock():
     dictate.lock: that empty file from the old flock version would never
     count as stale and block startup forever."""
     global _LOCK
-    core.CONFIG_DIR.mkdir(parents=True, exist_ok=True)
-    lock = QLockFile(str(core.CONFIG_DIR / "instance.lock"))
+    # The lock file holds the host name, so keep it in the local state
+    # directory, not in the config directory that a roaming profile syncs.
+    core.STATE_DIR.mkdir(parents=True, exist_ok=True)
+    lock = QLockFile(str(core.STATE_DIR / "instance.lock"))
     lock.setStaleLockTime(0)
     if not lock.tryLock(0):
         core.notify("Dictate is already running", urgency="low")
