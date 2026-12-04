@@ -10,13 +10,11 @@ Write-Host "================="
 Write-Host
 
 Write-Host "[1/2] Installing Python packages..."
-# Core deps: GUI, audio capture, hotkey listener + typing, arrays.
-# Local-STT deps: sherpa-onnx runs Parakeet on CPU offline; huggingface_hub
-# downloads the model on demand. No evdev/xdotool/ydotool: pynput does both
+# Pinned versions, see requirements.txt: GUI, audio capture, hotkey listener +
+# typing, arrays, sherpa-onnx (Parakeet on CPU, offline) and huggingface_hub
+# (model download on demand). No evdev/xdotool/ydotool: pynput does both
 # hotkey and typing on Windows.
-python -m pip install --user `
-    PyQt6 sounddevice pynput numpy `
-    sherpa-onnx soundfile huggingface_hub
+python -m pip install --user -r (Join-Path $Dir "requirements.txt")
 if ($LASTEXITCODE -ne 0) { throw "pip install failed" }
 
 Write-Host

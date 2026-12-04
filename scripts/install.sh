@@ -22,12 +22,10 @@ systemctl --user enable --now ydotool.service 2>/dev/null || true
 
 echo
 echo "[2/4] Installing Python packages..."
-# Core deps: GUI, audio capture, hotkey listener, arrays.
-# Local-STT deps: sherpa-onnx runs Parakeet on CPU offline; soundfile is a
-# common companion; huggingface_hub downloads the model on demand.
-pip install --user --break-system-packages \
-    PyQt6 sounddevice pynput numpy \
-    sherpa-onnx soundfile huggingface_hub
+# Pinned versions, see requirements.txt: GUI, audio capture, hotkey listener,
+# arrays, sherpa-onnx (Parakeet on CPU, offline) and huggingface_hub (model
+# download on demand).
+pip install --user --break-system-packages -r "${SCRIPT_DIR}/requirements.txt"
 
 echo
 echo "[3/4] Setting up Wayland/evdev access..."

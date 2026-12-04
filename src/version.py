@@ -1,6 +1,6 @@
 """Dictate release version, shared by the app and installers."""
 
-__version__ = "0.2.4"
+__version__ = "0.2.5"
 
 
 if __name__ == "__main__":

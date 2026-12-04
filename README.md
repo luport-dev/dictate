@@ -2,7 +2,7 @@
 
 Voice dictation to keyboard on Linux and Windows — fully offline (Parakeet, German, CPU).
 
-Current version: **0.2.4** — the main window is gone; the tray icon (left or right click)
+Current version: **0.2.5** — the main window is gone; the tray icon (left or right click)
 opens a menu with **Settings**, **Restart** and **Quit**. The version is shown in the
 Settings dialog and the tray tooltip; `python3 src/version.py` prints it from the shell.
 
@@ -37,7 +37,7 @@ cd dictate
 The installer adds:
 
 - system packages: `xdotool`, `ydotool`, `python3-evdev`, `libnotify-bin`, `python3-pip`, `libxcb-cursor0`, `libportaudio2`
-- Python packages: `PyQt6`, `sounddevice`, `pynput`, `numpy`, `sherpa-onnx`, `soundfile`, `huggingface_hub`
+- Python packages from [requirements.txt](requirements.txt), speech engine and network packages pinned exactly, the rest open to patch updates: `PyQt6`, `sounddevice`, `pynput`, `numpy`, `sherpa-onnx`, `huggingface_hub` (plus their native helper packages)
 - membership in group `input` (needed for evdev on Wayland)
 - a desktop entry so **Dictate** shows up in your app menu
 

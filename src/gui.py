@@ -176,7 +176,7 @@ class SettingsDialog(QDialog):
             installed = local_stt.model_installed()
         except ImportError:
             self.local_status_label.setText(
-                "sherpa-onnx not installed — run: pip install --user sherpa-onnx soundfile"
+                "sherpa-onnx not installed — run: pip install --user -r requirements.txt"
             )
             self.local_download_btn.setEnabled(False)
             self.local_download_btn.setText("Download model (~640 MB)")

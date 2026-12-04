@@ -1,6 +1,6 @@
 # Datenschutz und DSGVO – Dokumentation zu Dictate
 
-Stand: Version 0.2.4
+Stand: Version 0.2.5
 
 Dieses Dokument beschreibt, welche Daten Dictate verarbeitet, wo sie liegen und welche Netzwerkzugriffe es gibt. Es soll Datenschutzbeauftragten, IT und Betriebsrat eine Bewertung ermöglichen.
 
@@ -12,7 +12,7 @@ Dieses Dokument beschreibt, welche Daten Dictate verarbeitet, wo sie liegen und 
 |---|---|
 | Spracherkennung | Vollständig lokal auf der CPU (Parakeet, sherpa-onnx). Keine Cloud, keine API. |
 | Netzwerk im Betrieb | **Keine.** Dictate öffnet beim Diktieren und im Leerlauf keine Netzwerkverbindung. |
-| Netzwerk insgesamt | Nur der **einmalige, manuelle Modell-Download** von HuggingFace (Abschnitt 3). |
+| Netzwerk insgesamt | Nur **Installation** (Pakete von PyPI, unter Linux zusätzlich `apt`) und der **einmalige, manuelle Modell-Download** von HuggingFace (Abschnitt 3). Beides sind Verbindungen des Installationsprogramms bzw. des Nutzers, nicht der laufenden App. |
 | Audio | Nur im Arbeitsspeicher. Wird nach der Transkription verworfen. **Nie gespeichert.** |
 | Transkribierter Text | Wird an der Cursorposition eingegeben. **Nie gespeichert, nie geloggt.** |
 | Telemetrie | Keine eigene. Die von `huggingface_hub` ist abgeschaltet. |
@@ -68,7 +68,7 @@ Die echte App wurde ca. 40 Sekunden mit Tray-Icon, Hotkey-Listener, Modell-Prelo
 
 Grenzen dieser Prüfung:
 - `netstat` ist eine Momentaufnahme. Eine extrem kurze Verbindung von nativem C-Code zwischen zwei Abfragen wäre theoretisch möglich.
-- Der Test lief mit den dort installierten Paketversionen (PyQt6 6.11.0, sounddevice 0.5.5, pynput 1.8.2, numpy 2.4.4, sherpa-onnx 1.13.8, soundfile 0.14.0, huggingface_hub 1.11.0). Andere Versionen wurden nicht geprüft.
+- Der Test lief mit den dort installierten Paketversionen (PyQt6 6.11.0, sounddevice 0.5.5, pynput 1.8.2, numpy 2.4.4, sherpa-onnx 1.13.8, huggingface_hub 1.11.0; zusätzlich war `soundfile` 0.14.0 installiert, das Dictate nicht benutzt und seit 0.2.4 nicht mehr installiert). Diese Versionen sind in `requirements.txt` festgelegt. Andere Versionen wurden nicht geprüft.
 - Ein Paketmitschnitt mit Administratorrechten wurde nicht durchgeführt. Wer einen formalen Nachweis braucht, kann ihn in einer Admin-PowerShell erstellen:
 
   ```
@@ -79,6 +79,19 @@ Grenzen dieser Prüfung:
   ```
 
   Es sollten keine Pakete des Dictate-Prozesses (`pythonw.exe`) auftauchen.
+
+### 3.4 Installation (einmalig)
+
+Die Installationsskripte in `scripts/` stellen Netzwerkverbindungen her. Das sind Verbindungen von `pip` bzw. `apt`, nicht von Dictate:
+
+- **Python-Pakete** (`install.ps1`, `install.sh`): `pip install -r requirements.txt` lädt `PyQt6`, `sounddevice`, `pynput`, `numpy`, `sherpa-onnx` und `huggingface_hub` samt ihrer nativen Hilfspakete von PyPI (`pypi.org`, `files.pythonhosted.org`). Dabei erfährt der Betreiber die **IP-Adresse**. Es werden keine Diktatdaten übertragen.
+- **Systempakete (nur Linux):** `install.sh` ruft `sudo apt-get update` und `apt-get install` auf (`xdotool`, `ydotool`, `libnotify-bin`, `python3-pip`, `libxcb-cursor0`, `python3-evdev`, `libportaudio2`). Die IP-Adresse geht an die konfigurierten Paketquellen. Außerdem fügt das Skript den Nutzer mit `sudo usermod -a -G input` zur Gruppe `input` hinzu (Abschnitt 4).
+- **Versionen:** `requirements.txt` richtet sich nach den Versionen der Netzwerkprüfung in Abschnitt 3.3, mit zwei Stufen:
+  - **Exakt fixiert (`==`):** Spracherkennung und alles, was eine Netzwerkverbindung aufbaut (`sherpa-onnx`, `sherpa-onnx-core`, `huggingface_hub`, `hf-xet`). Ein Update ist hier eine bewusste Entscheidung, danach ist die Prüfung zu wiederholen.
+  - **Nur Patch-Updates (`~=`):** `PyQt6` samt `PyQt6-Qt6` und `PyQt6-sip`, `sounddevice`, `cffi`, `pynput`, `numpy`. Fehler- und Sicherheitskorrekturen innerhalb derselben Release-Linie (z. B. 6.11.x) kommen automatisch, neue Minor-Versionen nicht. Diese Patch-Versionen sind **nicht einzeln geprüft**.
+  - Die übrigen, rein in Python geschriebenen Unterabhängigkeiten (z. B. `httpx`, `tqdm`, `six`) wählt `pip` in einer passenden aktuellen Version. Sie lassen sich bei Bedarf in einer Lock-Datei mit Hashes festlegen.
+- Die Skripte laden das Modell **nicht**. Das geschieht erst bei der Bestätigung in der App (Abschnitt 3.1).
+- Wer die Verbindungen zu PyPI vermeiden will, kann die Pakete aus einem internen Mirror oder als Offline-Wheels installieren.
 
 ## 4. Globale Tastatur- und Mausüberwachung
 
@@ -111,6 +124,7 @@ Da Dictate keine personenbezogenen Diktatdaten speichert, gibt es für Auskunft,
 4. **Gruppe `input` unter Linux/Wayland** (Abschnitt 4).
 5. **Drittpakete:** Die Netzwerkfreiheit wurde für die genannten Versionen geprüft (Abschnitt 3.3). Nach Paket-Updates sollte die Prüfung wiederholt werden.
 6. **Modell-Download:** Die IP-Adresse wird an HuggingFace übermittelt (Abschnitt 3.1). Vermeidbar durch Bereitstellung des Modells im Firmennetz.
+7. **Installation:** Die IP-Adresse wird an PyPI (und unter Linux an die `apt`-Quellen) übermittelt, Patch-Updates der nicht exakt fixierten Pakete und die rein in Python geschriebenen Unterabhängigkeiten sind nicht einzeln geprüft (Abschnitt 3.4). Vermeidbar durch internen Paket-Mirror bzw. Offline-Wheels.
 
 ## 8. Vom Verantwortlichen zu klären
 
@@ -130,3 +144,4 @@ Diese Punkte kann kein Code erledigen:
 | 0.2.2 | Speicherung fehlgeschlagener Aufnahmen als WAV entfernt. `huggingface_hub`-Telemetrie abgeschaltet. |
 | 0.2.3 | Log auf Warnungen und Fehler beschränkt. Informationszeilen (Nutzungsprotokoll) entfernt. |
 | 0.2.4 | Home-Verzeichnis (Benutzername) wird im Log durch `~` ersetzt. `instance.lock` (enthält Rechnernamen) liegt im lokalen Datenverzeichnis statt im Roaming-Ordner. |
+| 0.2.5 | Installation (PyPI, `apt`) dokumentiert. Pakete in `requirements.txt` festgelegt (Spracherkennung und Netzwerkpakete exakt, übrige nur Patch-Updates). Ungenutztes `soundfile` entfernt. |

@@ -1,0 +1,21 @@
+# Runtime packages. The network audit in docs/DATENSCHUTZ.md (section 3.3) was
+# done with the versions named there.
+#
+# Fixed exactly (==): the speech engine and everything that opens a network
+# connection. A change here can change behaviour, so update it on purpose and
+# repeat the audit.
+sherpa-onnx==1.13.8
+sherpa-onnx-core==1.13.8
+huggingface_hub==1.11.0
+hf-xet==1.4.3
+#
+# Patch updates allowed (~=, e.g. ~=6.11.0 takes 6.11.x but not 6.12): fixes and
+# security patches arrive automatically. PyQt6 and its Qt/sip binaries stay in
+# the same release line.
+PyQt6~=6.11.0
+PyQt6-Qt6~=6.11.0
+PyQt6-sip~=13.13.0
+sounddevice~=0.5.5
+cffi~=2.0.0
+pynput~=1.8.2
+numpy~=2.4.4

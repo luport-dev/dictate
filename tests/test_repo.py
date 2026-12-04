@@ -27,7 +27,7 @@ def test_readme_names_the_current_version():
 @pytest.mark.parametrize("path", [
     "src/gui.py", "src/core.py", "src/local_stt.py", "src/evdev_listener.py", "src/version.py",
     "docs/DATENSCHUTZ.md", "docs/WAYLAND_NOTES.md", "assets/icon.png",
-    "scripts/install.sh", "scripts/install.ps1", "README.md", "LICENSE"])
+    "scripts/install.sh", "scripts/install.ps1", "requirements.txt", "README.md", "LICENSE"])
 def test_expected_files_exist(path):
     assert (ROOT / path).is_file()
 
@@ -43,11 +43,70 @@ def test_installers_point_at_existing_files(script):
         assert (ROOT / ref).exists(), f"{script} references missing {ref}"
 
 
-def test_installers_install_the_same_python_packages():
+def _requirements():
+    lines = (ROOT / "requirements.txt").read_text(encoding="utf-8").splitlines()
+    return [l.strip() for l in lines if l.strip() and not l.lstrip().startswith("#")]
+
+
+def test_installers_install_from_requirements_txt():
     sh = (ROOT / "scripts" / "install.sh").read_text(encoding="utf-8")
     ps = (ROOT / "scripts" / "install.ps1").read_text(encoding="utf-8")
-    for pkg in ["PyQt6", "sounddevice", "pynput", "numpy", "sherpa-onnx", "soundfile", "huggingface_hub"]:
-        assert pkg in sh and pkg in ps
+    assert "-r" in sh and "requirements.txt" in sh
+    assert "-r" in ps and "requirements.txt" in ps
+
+
+def _split(req):
+    m = re.fullmatch(r"([\w.\-]+)(==|~=)(\d[\w.]*)", req)
+    assert m, f"neither fixed (==) nor patch-compatible (~=): {req}"
+    return m.groups()
+
+
+# Speech engine and everything that opens a network connection stay exact.
+EXACT = {"sherpa-onnx", "sherpa-onnx-core", "huggingface-hub", "hf-xet"}
+
+
+def _norm(name):
+    return name.lower().replace("_", "-")
+
+
+def test_requirements_are_fixed_or_patch_compatible():
+    reqs = _requirements()
+    assert reqs
+    for r in reqs:
+        _split(r)
+
+
+def test_network_and_engine_packages_are_fixed_exactly():
+    ops = {_norm(n): op for n, op, _ in map(_split, _requirements())}
+    for pkg in EXACT:
+        assert ops.get(pkg) == "==", f"{pkg} must be pinned with =="
+
+
+def test_patch_compatible_versions_stay_within_the_minor_line():
+    # "~=6.11.0" allows 6.11.x; "~=6.11" would allow 6.x and is too loose.
+    for r in _requirements():
+        name, op, ver = _split(r)
+        if op == "~=":
+            assert ver.count(".") >= 2, f"{r} also allows new minor versions"
+
+
+def test_requirements_contain_the_direct_dependencies():
+    names = {_norm(n) for n, _, _ in map(_split, _requirements())}
+    for pkg in ["pyqt6", "sounddevice", "pynput", "numpy", "sherpa-onnx", "huggingface-hub"]:
+        assert pkg in names
+
+
+def test_unused_soundfile_is_not_installed():
+    assert not any(r.lower().startswith("soundfile") for r in _requirements())
+
+
+def test_privacy_doc_lists_the_pinned_versions():
+    doc = (ROOT / "docs" / "DATENSCHUTZ.md").read_text(encoding="utf-8")
+    direct = {"PyQt6", "sounddevice", "pynput", "numpy", "sherpa-onnx", "huggingface_hub"}
+    for r in _requirements():
+        name, _, ver = _split(r)
+        if name in direct:
+            assert ver in doc, f"{name} {ver} is not named in DATENSCHUTZ.md"
 
 
 def test_installers_resolve_the_repo_root_from_the_scripts_folder():
